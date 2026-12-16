@@ -20,6 +20,17 @@ namespace H4I::MKLShim
   // also, structs are defined for the four possible combinations of 
   // precision (Single or Double) and starting domain (Real or Complex)
 
+  template <typename Plan>
+  void setLayout(Plan &plan, const fftLayout &layout)
+  {
+      plan.set_value(oneapi::mkl::dft::config_param::PLACEMENT, oneapi::mkl::dft::config_value::NOT_INPLACE);
+      plan.set_value(oneapi::mkl::dft::config_param::FWD_STRIDES, layout.fwd_strides);
+      plan.set_value(oneapi::mkl::dft::config_param::BWD_STRIDES, layout.bwd_strides);
+      plan.set_value(oneapi::mkl::dft::config_param::FWD_DISTANCE, layout.fwd_distance);
+      plan.set_value(oneapi::mkl::dft::config_param::BWD_DISTANCE, layout.bwd_distance);
+      plan.set_value(oneapi::mkl::dft::config_param::NUMBER_OF_TRANSFORMS, layout.number_of_transforms);
+  }
+
   // struct for the Single precision and Real starting domain descriptor
   struct fftDescriptorSR
   {
@@ -78,6 +89,14 @@ namespace H4I::MKLShim
           ctxt->queue.wait();
       }
 
+      // descriptor for batched, strided transforms (PlanMany)
+      fftDescriptorSR(Context* ctxt, const fftLayout &layout) : fft_plan(layout.dimensions)
+      {
+          setLayout(fft_plan, layout);
+          fft_plan.commit(ctxt->queue);
+          ctxt->queue.wait();
+      }
+
       void recommit(Context* ctxt)
       {
           if (!stored_fwd_strides.empty() || !stored_bwd_strides.empty()) {
@@ -127,6 +146,14 @@ namespace H4I::MKLShim
           ctxt->queue.wait();
       }
 
+      // descriptor for batched, strided transforms (PlanMany)
+      fftDescriptorSC(Context* ctxt, const fftLayout &layout) : fft_plan(layout.dimensions)
+      {
+          setLayout(fft_plan, layout);
+          fft_plan.commit(ctxt->queue);
+          ctxt->queue.wait();
+      }
+
       oneapi::mkl::dft::descriptor<oneapi::mkl::dft::precision::SINGLE,
                                    oneapi::mkl::dft::domain::COMPLEX> fft_plan;
 
@@ -168,6 +195,14 @@ namespace H4I::MKLShim
           ctxt->queue.wait();
       }
 
+      // descriptor for batched, strided transforms (PlanMany)
+      fftDescriptorDR(Context* ctxt, const fftLayout &layout) : fft_plan(layout.dimensions)
+      {
+          setLayout(fft_plan, layout);
+          fft_plan.commit(ctxt->queue);
+          ctxt->queue.wait();
+      }
+
       oneapi::mkl::dft::descriptor<oneapi::mkl::dft::precision::DOUBLE,
                                    oneapi::mkl::dft::domain::REAL> fft_plan;
 
@@ -192,6 +227,14 @@ namespace H4I::MKLShim
           // commit the plan
           fft_plan.commit(ctxt->queue);
           // wait for everything to complete before continuing
+          ctxt->queue.wait();
+      }
+
+      // descriptor for batched, strided transforms (PlanMany)
+      fftDescriptorDC(Context* ctxt, const fftLayout &layout) : fft_plan(layout.dimensions)
+      {
+          setLayout(fft_plan, layout);
+          fft_plan.commit(ctxt->queue);
           ctxt->queue.wait();
       }
 
@@ -294,6 +337,23 @@ namespace H4I::MKLShim
                                           std::vector<std::int64_t> fwd_strides,
                                           std::vector<std::int64_t> bwd_strides) {
      return new fftDescriptorSR(ctxt, dimensions, fwd_strides, bwd_strides);
+  }
+
+  // batched, strided descriptors (hipfftPlanMany)
+  fftDescriptorSR* createFFTDescriptorSR(Context* ctxt, const fftLayout &layout) {
+     return new fftDescriptorSR(ctxt, layout);
+  }
+
+  fftDescriptorSC* createFFTDescriptorSC(Context* ctxt, const fftLayout &layout) {
+     return new fftDescriptorSC(ctxt, layout);
+  }
+
+  fftDescriptorDR* createFFTDescriptorDR(Context* ctxt, const fftLayout &layout) {
+     return new fftDescriptorDR(ctxt, layout);
+  }
+
+  fftDescriptorDC* createFFTDescriptorDC(Context* ctxt, const fftLayout &layout) {
+     return new fftDescriptorDC(ctxt, layout);
   }
 
   void recommitFFTDescriptorSR(Context* ctxt, fftDescriptorSR* desc) {

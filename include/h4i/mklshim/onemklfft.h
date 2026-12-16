@@ -29,6 +29,22 @@ namespace H4I::MKLShim
                                           std::vector<std::int64_t> fwd_strides,
                                           std::vector<std::int64_t> bwd_strides);
 
+  // batched, strided layout for PlanMany (strides in oneMKL form: index 0 is the offset)
+  struct fftLayout
+  {
+      std::vector<std::int64_t> dimensions;
+      std::vector<std::int64_t> fwd_strides;
+      std::vector<std::int64_t> bwd_strides;
+      std::int64_t fwd_distance;
+      std::int64_t bwd_distance;
+      std::int64_t number_of_transforms;
+  };
+
+  fftDescriptorSR* createFFTDescriptorSR(Context *ctxt, const fftLayout &layout);
+  fftDescriptorSC* createFFTDescriptorSC(Context *ctxt, const fftLayout &layout);
+  fftDescriptorDR* createFFTDescriptorDR(Context *ctxt, const fftLayout &layout);
+  fftDescriptorDC* createFFTDescriptorDC(Context *ctxt, const fftLayout &layout);
+
   void recommitFFTDescriptorSR(Context *ctxt, fftDescriptorSR *desc);
 
   // Rebind each FFT descriptor type onto ctxt->queue (after SetStream/Update).
