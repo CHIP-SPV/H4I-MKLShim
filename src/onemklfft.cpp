@@ -399,6 +399,7 @@ namespace H4I::MKLShim
           }
 
           oneapi::mkl::dft::compute_forward(descSR->fft_plan, idata);
+          ctxt->queue.wait();
       }
       else
       {
@@ -412,6 +413,7 @@ namespace H4I::MKLShim
           oneapi::mkl::dft::compute_forward(descSR->fft_plan,
                                             idata,
                                             reinterpret_cast<std::complex<float> *>(odata));
+          ctxt->queue.wait();
       }
   }
 
@@ -431,6 +433,7 @@ namespace H4I::MKLShim
 
           oneapi::mkl::dft::compute_backward(descSR->fft_plan,
                                              reinterpret_cast<std::complex<float> *>(idata));
+          ctxt->queue.wait();
       }
       else
       {
@@ -444,6 +447,7 @@ namespace H4I::MKLShim
           oneapi::mkl::dft::compute_backward(descSR->fft_plan,
                                              reinterpret_cast<std::complex<float> *>(idata),
                                              odata);
+          ctxt->queue.wait();
       }
   }
 
@@ -467,6 +471,7 @@ namespace H4I::MKLShim
 
           oneapi::mkl::dft::compute_forward(descSC->fft_plan,
                                             reinterpret_cast<std::complex<float> *>(idata));
+          ctxt->queue.wait();
       }
       else
       {
@@ -480,6 +485,7 @@ namespace H4I::MKLShim
           oneapi::mkl::dft::compute_forward(descSC->fft_plan,
                                             reinterpret_cast<std::complex<float> *>(idata),
                                             reinterpret_cast<std::complex<float> *>(odata));
+          ctxt->queue.wait();
       }
   }
 
@@ -502,6 +508,7 @@ namespace H4I::MKLShim
 
           oneapi::mkl::dft::compute_backward(descSC->fft_plan,
                                              reinterpret_cast<std::complex<float> *>(idata));
+          ctxt->queue.wait();
       }
       else
       {
@@ -515,6 +522,7 @@ namespace H4I::MKLShim
           oneapi::mkl::dft::compute_backward(descSC->fft_plan,
                                              reinterpret_cast<std::complex<float> *>(idata),
                                              reinterpret_cast<std::complex<float> *>(odata));
+          ctxt->queue.wait();
       }
   }
 
@@ -608,6 +616,7 @@ namespace H4I::MKLShim
 
           oneapi::mkl::dft::compute_forward(descDC->fft_plan,
                                             reinterpret_cast<std::complex<double> *>(idata));
+          ctxt->queue.wait();
       }
       else
       {
@@ -621,6 +630,7 @@ namespace H4I::MKLShim
           oneapi::mkl::dft::compute_forward(descDC->fft_plan,
                                             reinterpret_cast<std::complex<double> *>(idata),
                                             reinterpret_cast<std::complex<double> *>(odata));
+          ctxt->queue.wait();
       }
   }
 
