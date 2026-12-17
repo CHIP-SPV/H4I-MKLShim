@@ -377,13 +377,7 @@ namespace H4I::MKLShim
   }
 
   // execute the plans
-  //
-  // The Context's SYCL queue wraps chipStar's L0 immediate command list (see
-  // Context.cpp:Update). All chipStar HIP kernels and MKL submissions land on
-  // the same in-order command list, so ordering between them is enforced at
-  // the L0 level. Host-side queue.wait() is only needed when MKL state must be
-  // observable on the host (e.g. after commit() before set_value/get_value
-  // reads it back); on the hot exec path it is pure overhead.
+  // queue.wait() after compute_*: chipStar's L0 synchronize skips queues it thinks are idle and cannot see MKL's appends.
   void fftExecR2C(Context *ctxt, fftDescriptorSR *descSR, float *idata, float _Complex *odata)
   {
       oneapi::mkl::dft::config_value value;
