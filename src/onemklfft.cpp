@@ -377,7 +377,7 @@ namespace H4I::MKLShim
   }
 
   // execute the plans
-  // queue.wait() after compute_*: chipStar's L0 synchronize skips queues it thinks are idle and cannot see MKL's appends.
+  // No wait after compute_*: MKL work shares chipStar's in-order queue, and chipStar's stream sync covers it.
   void fftExecR2C(Context *ctxt, fftDescriptorSR *descSR, float *idata, float _Complex *odata)
   {
       oneapi::mkl::dft::config_value value;
@@ -393,7 +393,6 @@ namespace H4I::MKLShim
           }
 
           oneapi::mkl::dft::compute_forward(descSR->fft_plan, idata);
-          ctxt->queue.wait();
       }
       else
       {
@@ -407,7 +406,6 @@ namespace H4I::MKLShim
           oneapi::mkl::dft::compute_forward(descSR->fft_plan,
                                             idata,
                                             reinterpret_cast<std::complex<float> *>(odata));
-          ctxt->queue.wait();
       }
   }
 
@@ -427,7 +425,6 @@ namespace H4I::MKLShim
 
           oneapi::mkl::dft::compute_backward(descSR->fft_plan,
                                              reinterpret_cast<std::complex<float> *>(idata));
-          ctxt->queue.wait();
       }
       else
       {
@@ -441,7 +438,6 @@ namespace H4I::MKLShim
           oneapi::mkl::dft::compute_backward(descSR->fft_plan,
                                              reinterpret_cast<std::complex<float> *>(idata),
                                              odata);
-          ctxt->queue.wait();
       }
   }
 
@@ -465,7 +461,6 @@ namespace H4I::MKLShim
 
           oneapi::mkl::dft::compute_forward(descSC->fft_plan,
                                             reinterpret_cast<std::complex<float> *>(idata));
-          ctxt->queue.wait();
       }
       else
       {
@@ -479,7 +474,6 @@ namespace H4I::MKLShim
           oneapi::mkl::dft::compute_forward(descSC->fft_plan,
                                             reinterpret_cast<std::complex<float> *>(idata),
                                             reinterpret_cast<std::complex<float> *>(odata));
-          ctxt->queue.wait();
       }
   }
 
@@ -502,7 +496,6 @@ namespace H4I::MKLShim
 
           oneapi::mkl::dft::compute_backward(descSC->fft_plan,
                                              reinterpret_cast<std::complex<float> *>(idata));
-          ctxt->queue.wait();
       }
       else
       {
@@ -516,7 +509,6 @@ namespace H4I::MKLShim
           oneapi::mkl::dft::compute_backward(descSC->fft_plan,
                                              reinterpret_cast<std::complex<float> *>(idata),
                                              reinterpret_cast<std::complex<float> *>(odata));
-          ctxt->queue.wait();
       }
   }
 
@@ -535,11 +527,6 @@ namespace H4I::MKLShim
           }
 
           oneapi::mkl::dft::compute_forward(descDR->fft_plan, idata);
-          // On L0 the MKL compute submission is not ordered against the
-          // caller's subsequent HIP memcpy on chipStar's stream, so the
-          // readback can race ahead and observe stale data. Sync here, as
-          // fftExecZ2Zbackward already does.
-          ctxt->queue.wait();
       }
       else
       {
@@ -552,7 +539,6 @@ namespace H4I::MKLShim
 
           oneapi::mkl::dft::compute_forward(descDR->fft_plan, idata,
                                             reinterpret_cast<std::complex<double> *>(odata));
-          ctxt->queue.wait();
       }
   }
 
@@ -571,9 +557,6 @@ namespace H4I::MKLShim
           }
 
           oneapi::mkl::dft::compute_backward(descDR->fft_plan, odata);
-          // See fftExecD2Z: sync so a subsequent HIP readback on L0 cannot
-          // race ahead of the MKL compute.
-          ctxt->queue.wait();
       }
       else
       {
@@ -587,7 +570,6 @@ namespace H4I::MKLShim
           oneapi::mkl::dft::compute_backward(descDR->fft_plan,
                                              reinterpret_cast<std::complex<double> *>(idata),
                                              odata);
-          ctxt->queue.wait();
       }
   }
 
@@ -610,7 +592,6 @@ namespace H4I::MKLShim
 
           oneapi::mkl::dft::compute_forward(descDC->fft_plan,
                                             reinterpret_cast<std::complex<double> *>(idata));
-          ctxt->queue.wait();
       }
       else
       {
@@ -624,7 +605,6 @@ namespace H4I::MKLShim
           oneapi::mkl::dft::compute_forward(descDC->fft_plan,
                                             reinterpret_cast<std::complex<double> *>(idata),
                                             reinterpret_cast<std::complex<double> *>(odata));
-          ctxt->queue.wait();
       }
   }
 
@@ -633,18 +613,14 @@ namespace H4I::MKLShim
                           double _Complex *idata,
                           double _Complex *odata)
   {
-      ctxt->queue.wait();
-
       oneapi::mkl::dft::config_value value;
       descDC->fft_plan.get_value(oneapi::mkl::dft::config_param::PLACEMENT, &value);
-      ctxt->queue.wait();
 
       if (idata == odata)
       {
           if (value != oneapi::mkl::dft::config_value::INPLACE)
           {
               descDC->fft_plan.set_value(oneapi::mkl::dft::config_param::PLACEMENT, oneapi::mkl::dft::config_value::INPLACE);
-              ctxt->queue.wait();
               descDC->fft_plan.commit(ctxt->queue);
               ctxt->queue.wait();
           }
@@ -652,7 +628,6 @@ namespace H4I::MKLShim
           try {
               oneapi::mkl::dft::compute_backward(descDC->fft_plan, 
                                                reinterpret_cast<std::complex<double> *>(idata));
-              ctxt->queue.wait();
           } catch (sycl::exception const& e) {
               std::cerr << "fftExecZ2Zbackward compute failed: " << e.what() << std::endl;
           }
@@ -662,7 +637,6 @@ namespace H4I::MKLShim
           if (value != oneapi::mkl::dft::config_value::NOT_INPLACE)
           {
               descDC->fft_plan.set_value(oneapi::mkl::dft::config_param::PLACEMENT, oneapi::mkl::dft::config_value::NOT_INPLACE);
-              ctxt->queue.wait();
               descDC->fft_plan.commit(ctxt->queue);
               ctxt->queue.wait();
           }
@@ -671,14 +645,10 @@ namespace H4I::MKLShim
               oneapi::mkl::dft::compute_backward(descDC->fft_plan, 
                                                reinterpret_cast<std::complex<double> *>(idata),
                                                reinterpret_cast<std::complex<double> *>(odata));
-              ctxt->queue.wait();
           } catch (sycl::exception const& e) {
               std::cerr << "fftExecZ2Zbackward compute failed: " << e.what() << std::endl;
           }
       }
-
-      ctxt->queue.wait();
-      return;
   }
 
   // Implementations of destroy functions
