@@ -70,3 +70,12 @@
 #define ONEMKL_CATCH_NO_FLUSH(msg) \
     return size;                   \
     __CATCH__(msg)
+
+// Like ONEMKL_CATCH but without the host wait: the call stays ordered on the
+// shared in-order Level Zero list and stream/device sync waits for it. Only for
+// calls whose outputs live in device memory. Needs a chipStar whose L0 finish()
+// sees work appended through escaped native handles (chipStar #2743); without
+// it, a device sync after such a call can return before the call ran.
+#define ONEMKL_CATCH_ASYNC(msg) \
+    __FORCE_MKL_FLUSH__(status); \
+    __CATCH__(msg)
