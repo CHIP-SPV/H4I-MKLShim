@@ -1191,6 +1191,7 @@ namespace H4I::MKLShim
     ONEMKL_CATCH("GEMM");
   }
 
+  // GEMM writes only device memory (C), so it does not wait on the host; see ONEMKL_CATCH_ASYNC.
   void sGemm(Context* ctxt, onemklTranspose transA,
                             onemklTranspose transB, int64_t m, int64_t n,
                             int64_t k, float alpha, const float *A, int64_t lda,
@@ -1200,7 +1201,7 @@ namespace H4I::MKLShim
     auto status = oneapi::mkl::blas::column_major::gemm(ctxt->queue, convert(transA),
                                           convert(transB), m, n, k, alpha, A,
                                           lda, B, ldb, beta, C, ldc);
-    ONEMKL_CATCH("GEMM");
+    ONEMKL_CATCH_ASYNC("GEMM");
   }
 
   void dGemm(Context* ctxt, onemklTranspose transA,
@@ -1212,7 +1213,7 @@ namespace H4I::MKLShim
     auto status = oneapi::mkl::blas::column_major::gemm(ctxt->queue, convert(transA),
                                           convert(transB), m, n, k, alpha, A,
                                           lda, B, ldb, beta, C, ldc);
-    ONEMKL_CATCH("GEMM");
+    ONEMKL_CATCH_ASYNC("GEMM");
   }
 
   void cGemm(Context* ctxt, onemklTranspose transA,
@@ -1228,7 +1229,7 @@ namespace H4I::MKLShim
         reinterpret_cast<const std::complex<float> *>(A), lda,
         reinterpret_cast<const std::complex<float> *>(B), ldb, beta,
         reinterpret_cast<std::complex<float> *>(C), ldc);
-    ONEMKL_CATCH("GEMM");
+    ONEMKL_CATCH_ASYNC("GEMM");
   }
 
   void zGemm(Context* ctxt, onemklTranspose transA,
@@ -1244,7 +1245,7 @@ namespace H4I::MKLShim
         reinterpret_cast<const std::complex<double> *>(A), lda,
         reinterpret_cast<const std::complex<double> *>(B), ldb, beta,
         reinterpret_cast<std::complex<double> *>(C), ldc);
-    ONEMKL_CATCH("GEMM");
+    ONEMKL_CATCH_ASYNC("GEMM");
   }
   bool sGemmEx(Context* ctxt, onemklTranspose transA, onemklTranspose transB,
               int64_t m, int64_t n, int64_t k, float alpha,
